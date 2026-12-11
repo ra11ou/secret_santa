@@ -5,75 +5,101 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Secret Santa Reveal</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-    		font-family: 'Times New Roman', serif, -apple-system, sans-serif;
+            font-family: 'Times New Roman', serif, -apple-system, sans-serif;
             background-color: #09432f;
             color: #09432f;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100dvh;
             margin: 0;
+            padding: 16px;
             text-align: center;
+            overflow-x: hidden;
         }
-        * {
-    		box-sizing: border-box;
-		}
+
         .spark {
-    		position: fixed;
-    		width: 8px;
-    		height: 8px;
-    		border-radius: 50%;
-    		pointer-events: none;
-    		z-index: 9999;
-    		animation: spark-fly 750ms ease-out forwards;
-		}
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            animation: spark-fly 750ms ease-out forwards;
+        }
+
         @keyframes spark-fly {
-    		0% {
-        		opacity: 1;
-        		transform: translate(0, 0) scale(1);
-    		}
-    		100% {
-        		opacity: 0;
-        		transform: translate(var(--x), var(--y)) scale(0.2);
-    		}
-		}
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--x), var(--y)) scale(0.2);
+            }
+        }
+
         .card {
             background-color: #cae8dd;
-            padding: 3rem;
-            border-radius: 10px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-            width: 75vw;
+            padding: clamp(1.5rem, 5vw, 3rem);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 460px;
+            overflow-wrap: break-word;
         }
-        h1 { 
-        	color: #912222; 
-            margin-top: 0; 
+
+        h1 {
+            color: #912222;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
             font-family: 'Brush Script MT', cursive;
-            font-size: 80px;
+            font-size: clamp(2.5rem, 12vw, 5rem);
+            line-height: 1.05;
         }
+
+        #greeting {
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            margin: 0.5rem 0 1rem;
+        }
+
         button {
             background-color: #912222;
-            color: white;
+            color: #ffffff;
             border: none;
-            padding: 15px 30px;
-            font-size: 2rem;
+            padding: clamp(12px, 3vw, 15px) clamp(20px, 6vw, 30px);
+            font-size: clamp(1.2rem, 5vw, 2rem);
             font-family: 'Times New Roman', serif;
             border-radius: 8px;
             cursor: pointer;
-            margin-top: 1rem;
-            transition: transform 0.1s;
+            margin-top: 0.75rem;
+            max-width: 100%;
+            transition: transform 0.1s, background-color 0.2s;
         }
-        button:hover { background-color: #000000; }
-        button:active { transform: scale(0.96); }
+
+        button:hover {
+            background-color: #000000;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
         #result {
             display: none;
             margin-top: 1.5rem;
-            font-size: 1.5rem;
+            font-size: clamp(1.3rem, 5.5vw, 1.75rem);
             font-weight: bold;
             color: #912222;
             padding: 1rem;
-            background: rgba(0,0,0,0.2);
+            background: rgba(0, 0, 0, 0.12);
             border-radius: 8px;
+            word-break: break-word;
         }
     </style>
 </head>
@@ -92,7 +118,7 @@
     window.onload = function() {
         // Grab the encoded string after the '#' in the URL
         const hash = window.location.hash.substring(1);
-        
+
         if (!hash) {
             document.getElementById("greeting").innerText = "Invalid link! Ask the organizer for your personal URL.";
             return;
@@ -102,7 +128,7 @@
             // Decode Base64 (supporting UTF-8 characters like accents/Greek/etc.)
             const decoded = decodeURIComponent(escape(window.atob(hash)));
             const parts = decoded.split(":"); // Format: "Giver:Receiver"
-            
+
             if (parts.length !== 2) throw new Error("Bad format");
 
             document.getElementById("greeting").innerText = `Hey ${parts[0]}! Ready to see who you're buying a gift for?`;
@@ -113,51 +139,42 @@
         }
     };
 
+    function launchSparks() {
+        const colors = ["#ffffff", "#ffd166", "#912222"];
+        const card = document.querySelector(".card");
+        const rect = card.getBoundingClientRect();
+        const originX = rect.left + rect.width / 2;
+        const originY = rect.top + rect.height / 2;
+
+        for (let i = 0; i < 80; i++) {
+            const spark = document.createElement("div");
+            spark.className = "spark";
+
+            const angle = Math.random() * Math.PI * 2;
+            const distance = 90 + Math.random() * 150;
+            const dx = Math.cos(angle) * distance;
+            const dy = Math.sin(angle) * distance;
+
+            spark.style.left = `${originX}px`;
+            spark.style.top = `${originY}px`;
+            spark.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            spark.style.setProperty("--x", `${dx}px`);
+            spark.style.setProperty("--y", `${dy}px`);
+
+            document.body.appendChild(spark);
+
+            setTimeout(() => spark.remove(), 1000);
+        }
+    }
+
     function revealMatch() {
+        launchSparks();
         document.getElementById("revealBtn").style.display = "none";
         const resultDiv = document.getElementById("result");
         resultDiv.innerText = `${targetName}`;
         resultDiv.style.display = "block";
     }
-    function launchSparks() {
-      const colors = ["#ffffff"];
-      const card = document.querySelector(".card");
-      const rect = card.getBoundingClientRect();
-      const originX = rect.left + rect.width / 2;
-      const originY = rect.top + rect.height / 2;
-
-      for (let i = 0; i < 300; i++) {
-          const spark = document.createElement("div");
-          spark.className = "spark";
-
-          // Pick a random direction and distance
-          const angle = Math.random() * Math.PI * 2;
-          const distance = 200 + Math.random() * 140;
-          const dx = Math.cos(angle) * distance;
-          const dy = Math.sin(angle) * distance;
-
-          spark.style.left = `${originX}px`;
-          spark.style.top = `${originY}px`;
-          spark.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-          spark.style.setProperty("--x", `${dx}px`);
-          spark.style.setProperty("--y", `${dy}px`);
-
-          document.body.appendChild(spark);
-
-          // Clean up the element after the animation finishes
-          setTimeout(() => spark.remove(), 20000);
-      }
-  }
-
-  function revealMatch() {
-      launchSparks();
-      document.getElementById("revealBtn").style.display = "none";
-      const resultDiv = document.getElementById("result");
-      resultDiv.innerText = `${targetName}`;
-      resultDiv.style.display = "block";
-  }
 </script>
 
 </body>
 </html>
-
